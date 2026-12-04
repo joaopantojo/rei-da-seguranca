@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O Rei da Segurança – Protótipo</title>
+<style>
+/* ===== Tokens (base simples, inspirada na referência visual) ===== */
+:root{
+  --c-bg:#1f5eff;        /* parede azul */
+  --c-bg-deep:#1546d6;
+  --c-panel-a:#1450e6;   /* caixa de texto: azul → roxo */
+  --c-panel-b:#5a22c8;
+  --c-purple:#7a2cf0;    /* quadros */
+  --c-gold:#ffc72c;      /* lâmpadas / destaques */
+  --c-gold-l:#ffe08a;
+  --c-red:#d2283a;       /* figurino / rosas */
+  --c-wood:#a3410f;      /* móveis */
+  --c-wood-l:#e2691c;
+  --c-floor:#c4c8d2;
+  --c-ink:#160f3a;       /* texto escuro */
+  --c-white:#fff;
+  --radius:20px; --radius-s:14px;
+  --font:"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --shadow:0 10px 30px rgba(10,10,60,.35);
+  --dur:.35s;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);background:var(--c-bg);color:var(--c-white);line-height:1.5;font-size:17px;min-height:100vh}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px var(--c-ink)}
+[tabindex="-1"]:focus{outline:none;box-shadow:none}
+
+/* Topo */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;max-width:1160px;margin:0 auto}
+.brand{font-weight:800;font-size:15px;letter-spacing:.3px}
+.brand span{color:var(--c-gold)}
+.toggle{font:inherit;font-size:13px;font-weight:600;color:#fff;background:rgba(10,8,50,.3);border:1.5px solid rgba(255,255,255,.7);border-radius:999px;padding:6px 14px;cursor:pointer}
+.toggle[aria-pressed="true"]{background:#fff;color:var(--c-ink)}
+
+main{max-width:1160px;margin:0 auto;padding:0 20px 40px}
+.screen{display:grid;gap:20px;animation:fadeIn var(--dur) ease both}
+@media (min-width:900px){
+  .screen{grid-template-columns:1.15fr 1fr;align-items:start}
+  .scene{position:sticky;top:16px}
+}
+.scene{border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);background:#1a50e0}
+.scene svg{display:block;width:100%;height:auto}
+.card{background:linear-gradient(135deg,var(--c-panel-a),var(--c-panel-b));border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+.card p{margin:0 0 12px}
+.title{font-size:2.2rem;line-height:1.15;margin:0 0 4px;font-weight:800}
+.tagline{color:var(--c-gold-l);font-weight:700;font-size:1.1rem}
+h2{font-size:1.5rem;line-height:1.2;margin:4px 0 12px}
+.kicker{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0;list-style:none}
+.kicker li{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:rgba(10,8,50,.35);border-radius:999px;padding:3px 10px}
+blockquote{margin:0 0 12px;padding:10px 14px;background:rgba(255,255,255,.14);border-left:4px solid var(--c-gold);border-radius:8px;font-style:italic}
+
+/* Botões */
+.btn{font:inherit;font-weight:700;border-radius:999px;padding:12px 26px;border:2px solid transparent;cursor:pointer;min-height:48px;transition:background .2s,transform .2s}
+.btn-primary{background:var(--c-gold);color:var(--c-ink)}
+.btn-primary:hover:not(:disabled){background:var(--c-gold-l);transform:translateY(-1px)}
+.btn-primary:disabled{background:#b9bfd6;color:#2b2f45;cursor:not-allowed}
+.btn-ghost{background:transparent;color:#fff;border-color:#fff}
+.btn-ghost:hover{background:rgba(255,255,255,.15)}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.hint{font-size:.88rem;opacity:.9;margin:0!important}
+
+/* Alternativas */
+fieldset{border:0;padding:0;margin:16px 0 0;min-width:0}
+legend{font-weight:800;font-size:1.15rem;margin-bottom:10px;padding:0}
+.options{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.opt{position:relative;display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:2px solid rgba(255,255,255,.6);border-radius:var(--radius-s);background:rgba(255,255,255,.1);cursor:pointer;transition:background .2s,border-color .2s}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt:hover{background:rgba(255,255,255,.18)}
+.opt:has(input:focus-visible){outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px var(--c-ink)}
+.opt .mark{flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font-size:14px;font-weight:900}
+.opt.is-selected{background:rgba(255,255,255,.24);border-color:#fff}
+.opt.is-selected .mark::after{content:"";width:10px;height:10px;border-radius:50%;background:#fff}
+.opt-body{flex:1}
+.mono .opt-text{font-family:Consolas,"Courier New",monospace;font-size:1.1rem;letter-spacing:.04em}
+.locked .opt{cursor:default}
+.locked .opt:hover{background:rgba(255,255,255,.1)}
+.locked .opt.is-selected:hover{background:rgba(255,255,255,.24)}
+.opt.is-correct{border-color:var(--c-gold);border-width:3px;background:rgba(255,199,44,.2)}
+.opt.is-correct .mark{background:var(--c-gold);border-color:var(--c-gold);color:var(--c-ink)}
+.opt.is-correct .mark::after{content:none}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.badge{font-size:.8rem;font-weight:700;border-radius:999px;padding:2px 10px}
+.badge-correct{background:var(--c-gold);color:var(--c-ink)}
+.badge-mine{border:1.5px solid #fff}
+
+/* Feedback */
+.feedback{margin-top:20px;padding:20px;border-radius:var(--radius-s);background:rgba(10,8,50,.35);border:2px solid rgba(255,255,255,.35);animation:rise var(--dur) ease both}
+.feedback h3{margin:0 0 8px;font-size:1.35rem;color:var(--c-gold-l)}
+.feedback .actions{margin-top:12px}
+
+/* Mapa */
+.map{margin:0 0 18px;padding:12px 14px 14px;background:rgba(10,8,50,.28);border-radius:var(--radius)}
+.map-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;margin:0 0 4px}
+.map-head .step{color:var(--c-gold-l)}
+.map ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr)}
+.node{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:.8rem}
+.node + .node::before{content:"";position:absolute;top:46px;left:-50%;width:100%;height:4px;background:rgba(255,255,255,.35);border-radius:2px}
+.node.done + .node::before{background:var(--c-gold)}
+.tok{height:30px;display:flex;align-items:flex-end}
+.tok svg{width:26px;height:30px;animation:pop .4s ease both}
+.dot{position:relative;z-index:1;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--c-bg-deep);border:2px dashed rgba(255,255,255,.75);transition:transform .3s}
+.done .dot{background:var(--c-gold);color:var(--c-ink);border:2px solid var(--c-gold)}
+.current .dot{background:#fff;color:var(--c-ink);border:3px solid var(--c-gold);transform:scale(1.15)}
+.lbl{margin-top:4px;font-weight:600;line-height:1.2}
+.current .lbl{color:var(--c-gold-l);font-weight:800}
+@media (max-width:520px){
+  body{font-size:16px}
+  .title{font-size:1.8rem}
+  .card{padding:18px}
+  .node{font-size:.68rem}
+  .dot{width:28px;height:28px;font-size:.8rem}
+  .node + .node::before{top:43px}
+  .btn{width:100%}
+}
+
+/* Dicas (dialog) */
+dialog{max-width:640px;width:calc(100% - 32px);border:0;border-radius:var(--radius);padding:0;color:#fff;background:linear-gradient(135deg,var(--c-panel-a),var(--c-panel-b));box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(8,6,40,.72)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 24px 4px}
+.dlg-head h2{margin:0}
+.dlg-body{padding:8px 24px 24px;max-height:70vh;overflow:auto}
+.tip{padding:14px 0;border-top:1px solid rgba(255,255,255,.3)}
+.tip h3{margin:2px 0 4px;color:var(--c-gold-l);font-size:1.1rem}
+.tip p{margin:0}
+.tip .meta{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.9}
+
+/* Resultado */
+.score{font-size:1.3rem;font-weight:800;background:rgba(10,8,50,.35);border-radius:var(--radius-s);padding:10px 16px;display:inline-block}
+.result-title{font-size:1.35rem;color:var(--c-gold-l);margin:16px 0 8px}
+
+/* Animações (discretas) */
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+@keyframes glow{0%,100%{opacity:.55}50%{opacity:.85}}
+.beam{animation:glow 3.5s ease-in-out infinite}
+html.rm *,html.rm *::before,html.rm *::after{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">O Rei da <span>Segurança</span></div>
+  <button type="button" class="toggle" id="motionToggle" aria-pressed="false">Reduzir animações</button>
+</header>
+<main id="app"></main>
+
+<dialog id="tipsDialog" aria-labelledby="tipsTitle">
+  <div class="dlg-head">
+    <h2 id="tipsTitle">Revisar as dicas</h2>
+    <button type="button" class="btn btn-ghost" id="tipsClose">Fechar</button>
+  </div>
+  <div class="dlg-body" id="tipsBody"></div>
+</dialog>
+
+<script>
+/* =====================================================================
+   1. CONTEÚDO CENTRALIZADO – altere textos aqui
+   ===================================================================== */
+const CONTENT = {
+  home: {
+    title: "O Rei da Segurança",
+    tagline: "Em 2027, dê um show de segurança!",
+    heading: "Chegou a grande noite!",
+    paragraphs: [
+      "Faltam poucos minutos para o Show da Segurança 2027 começar. O público já está esperando, mas, antes de subir ao palco, você precisa passar por alguns desafios nos bastidores.",
+      "Cada escolha é uma oportunidade de colocar em prática seus conhecimentos de Segurança da Informação.",
+      "Será que você está no ritmo certo para dar um show de segurança?"
+    ],
+    button: "Começar o show"
+  },
+  mapLabels: ["Camarim", "Saída", "Acesso", "Corredor", "Entrada", "Palco"],
+  stages: [
+    {
+      title: "A Carta do Fã Misterioso", theme: "Phishing", place: "Camarim", scene: "s1",
+      scenario: [
+        { p: "Você está no camarim, se preparando para o show, quando um assistente avisa que chegou um e-mail urgente:" },
+        { quote: "Seu acesso será bloqueado em 30 minutos. Clique aqui para manter seu crachá ativo." }
+      ],
+      question: "O que você faz?",
+      options: [
+        { text: "Acessa o link para verificar a situação do crachá.", correct: false },
+        { text: "Confirma a solicitação por um canal oficial.", correct: true }
+      ],
+      feedbackTitle: "🎵 Detalhes Suspeitos",
+      feedback: "Prestar atenção aos pequenos detalhes faz toda a diferença! Confira o remetente, verifique os links e confirme solicitações suspeitas pelos canais oficiais."
+    },
+    {
+      title: "A Porta do Camarim", theme: "Senhas fortes", place: "Saída do camarim", scene: "s2", mono: true,
+      scenario: [
+        { p: "Está na hora de sair do camarim! Mas, para acessar a área VIP do evento, você precisa criar uma senha." }
+      ],
+      question: "Qual dessas senhas oferece mais segurança?",
+      options: [
+        { text: "Show@2027001", correct: false },
+        { text: "Roberto@2027", correct: false },
+        { text: "GloboShow123", correct: false },
+        { text: "M7#qP9!zR4@L", correct: true }
+      ],
+      feedbackTitle: "🎵 Nossa Senha",
+      feedback: "A segurança começa pela sua senha! Utilize senhas longas, fortes e exclusivas para proteger seus acessos e informações."
+    },
+    {
+      title: "O Segurança da Entrada", theme: "Autenticação multifator (MFA)", place: "Controle de acesso", scene: "s3",
+      scenario: [
+        { p: "Você já está nos bastidores do show." },
+        { p: "Antes de liberar sua passagem, um segurança confere sua identificação e pede uma confirmação adicional." }
+      ],
+      question: "No mundo digital, para que serve essa camada extra de segurança?",
+      options: [
+        { text: "Registrar os horários de acesso à conta.", correct: false },
+        { text: "Reforçar a verificação da identidade do usuário.", correct: true },
+        { text: "Identificar os dispositivos utilizados no acesso.", correct: false }
+      ],
+      feedbackTitle: "🎵 Esse Login Sou Eu",
+      feedback: "Assim como nos bastidores do show, confirmar sua identidade é fundamental. A autenticação multifator (MFA) adiciona uma camada extra de proteção aos seus acessos."
+    },
+    {
+      title: "O Produtor Apressado", theme: "Compartilhamento de credenciais", place: "Corredor técnico", scene: "s4",
+      scenario: [
+        { p: "O show está quase começando e, no meio da correria, um produtor se aproxima e diz:" },
+        { quote: "Me passa rapidinho sua senha? Preciso resolver um problema aqui." }
+      ],
+      question: "Como você reage?",
+      options: [
+        { text: "Compartilha a senha e altera após o uso.", correct: false },
+        { text: "Mantém a senha em sigilo e orienta o produtor.", correct: true }
+      ],
+      feedbackTitle: "🎵 Amigo, Senha é Pessoal",
+      feedback: "Parceria é importante, e cuidar dos nossos acessos também! Mantenha suas senhas em sigilo e incentive cada pessoa a utilizar suas próprias credenciais."
+    },
+    {
+      title: "Uma Ajuda de Última Hora", theme: "Uso seguro de ferramentas e inteligência artificial", place: "Entrada do palco", scene: "s5",
+      scenario: [
+        { p: "Você está prestes a subir ao palco e precisa preparar uma mensagem de abertura para o público." },
+        { p: "Um integrante da equipe sugere inserir o roteiro inédito do show em uma ferramenta de inteligência artificial não homologada pela Globo para gerar algumas ideias." }
+      ],
+      question: "Qual é a melhor atitude?",
+      options: [
+        { text: "Utiliza uma IA homologada, respeitando as regras de uso das informações.", correct: true },
+        { text: "Utiliza a IA sugerida, desde que ela prometa manter as informações em sigilo.", correct: false }
+      ],
+      feedbackTitle: "🎵 É Preciso Saber Navegar",
+      feedback: "Criatividade e segurança andam juntas! Utilize ferramentas homologadas pela Globo e tenha cuidado com as informações que você compartilha."
+    }
+  ],
+  final: {
+    title: "🎤 Chegou a hora do show!",
+    score: (n, total) => `Você acertou ${n} de ${total} perguntas`,
+    results: [
+      { min: 4, title: "🌟 O público está de pé!", text: [
+        "Você passou pelos desafios dos bastidores e mostrou que está em sintonia com as boas práticas de Segurança da Informação.",
+        "Agora é com você: leve esse show de segurança para o seu dia a dia em 2027!" ] },
+      { min: 2, title: "🎶 Quase no ritmo do show!", text: [
+        "Você já conhece alguns dos grandes sucessos da Segurança da Informação. Que tal revisar as dicas e afinar ainda mais seus conhecimentos?" ] },
+      { min: 0, title: "🌹 O Rei deixou uma rosa e um convite para você.", text: [
+        "Todo grande artista ensaia antes de subir ao palco.",
+        "Que tal revisar as boas práticas, tentar novamente e dar um show de segurança em 2027?" ] }
+    ]
+  },
+  buttons: { confirm: "Confirmar resposta", next: "Continuar", toStage: "Ir para o palco", replay: "Jogar novamente", tips: "Revisar as dicas" }
+};
+
+/* =====================================================================
+   2. ILUSTRAÇÕES (SVG vetorial simples – placeholders para o Design)
+   ===================================================================== */
+const K = { wall:"#1f5eff", stripe:"#3fa9ff", floor:"#c4c8d2", purple:"#7a2cf0", purpleD:"#5a1fc9", purpleL:"#8b45ff",
+  wood:"#a3410f", woodD:"#8a3510", woodL:"#e2691c", gold:"#ffc72c", red:"#d2283a", redD:"#8f1222", skin:"#f4b996", ink:"#1a1440", hair:"#f3f3f3" };
+
+function person(o){
+  const { x, y, s=1, flip=false, suit, pants=suit, shirt="#fff", hair=K.hair, hairStyle="long", arm="down", shoe="#fff", extra="", headset=false } = o;
+  const L = `stroke-width="20" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
+  const armR = {
+    wave:`<path d="M50,-246 L80,-198 L114,-222" stroke="${suit}" ${L}/><circle cx="119" cy="-226" r="10" fill="${K.skin}"/>`,
+    down:`<path d="M50,-246 L62,-172" stroke="${suit}" ${L}/><circle cx="63" cy="-163" r="10" fill="${K.skin}"/>`,
+    hold:`<path d="M50,-246 L70,-196 L42,-190" stroke="${suit}" ${L}/><circle cx="36" cy="-192" r="10" fill="${K.skin}"/>`
+  }[arm];
+  const hairBack = hairStyle==="long" ? `<path d="M-38,-300 Q-40,-356 0,-356 Q40,-356 38,-300 L40,-256 Q0,-248 -40,-256 Z" fill="${hair}"/>` : "";
+  const hairFront = hairStyle==="long"
+    ? `<path d="M-24,-314 Q-20,-344 4,-342 Q28,-340 24,-312 Q8,-332 -24,-314 Z" fill="${hair}"/>`
+    : `<path d="M-24,-306 Q-28,-344 0,-344 Q28,-344 24,-306 Q20,-326 0,-328 Q-20,-326 -24,-306 Z" fill="${hair}"/>`;
+  const hs = headset ? `<path d="M-25,-318 Q0,-352 25,-318" stroke="#111" stroke-width="5" fill="none"/><rect x="-31" y="-320" width="10" height="20" rx="4" fill="#111"/><path d="M-26,-302 Q-22,-286 -6,-288" stroke="#111" stroke-width="3" fill="none"/>` : "";
+  return `<g transform="translate(${x},${y}) scale(${flip?-s:s},${s})">
+    ${hairBack}
+    <rect x="-36" y="-150" width="32" height="140" rx="8" fill="${pants}"/><rect x="4" y="-150" width="32" height="140" rx="8" fill="${pants}"/>
+    <ellipse cx="-24" cy="-8" rx="22" ry="9" fill="${shoe}"/><ellipse cx="24" cy="-8" rx="22" ry="9" fill="${shoe}"/>
+    <path d="M-48,-140 L-54,-250 Q-50,-266 -20,-270 L20,-270 Q50,-266 54,-250 L48,-140 Z" fill="${suit}"/>
+    <path d="M-16,-270 L0,-222 L16,-270 Z" fill="${shirt}"/>
+    <path d="M-50,-246 L-62,-172" stroke="${suit}" ${L}/><circle cx="-63" cy="-163" r="10" fill="${K.skin}"/>
+    <rect x="-9" y="-286" width="18" height="20" fill="${K.skin}"/>
+    <ellipse cx="0" cy="-308" rx="22" ry="27" fill="${K.skin}"/>
+    ${hairFront}${hs}${armR}${extra}
+  </g>`;
+}
+const singer = (x, y, s, flip, arm, extra="") => person({ x, y, s, flip, arm, extra, suit:K.red, shirt:"#fff", hair:K.hair, hairStyle:"long" });
+const ITEMS = {
+  tablet:`<rect x="10" y="-232" width="52" height="38" rx="5" fill="#222"/><rect x="14" y="-228" width="44" height="30" rx="2" fill="#7fd0ff"/>`,
+  phone:`<rect x="24" y="-224" width="22" height="36" rx="4" fill="#222"/><rect x="27" y="-220" width="16" height="26" fill="#7fd0ff"/>`,
+  credential:`<path d="M-10,-268 L22,-206 M10,-268 L36,-206" stroke="${K.gold}" stroke-width="3"/><rect x="14" y="-210" width="36" height="46" rx="4" fill="#fff"/><rect x="14" y="-210" width="36" height="12" rx="3" fill="${K.wall}"/><circle cx="32" cy="-180" r="8" fill="${K.gold}"/>`,
+  clipboard:`<rect x="14" y="-238" width="40" height="52" rx="4" fill="#c98a4b"/><rect x="19" y="-230" width="30" height="40" fill="#fff"/><rect x="26" y="-242" width="16" height="8" rx="2" fill="#888"/><path d="M23,-220 h22 M23,-210 h22 M23,-200 h14" stroke="#9aa" stroke-width="2"/>`,
+  scanner:`<rect x="22" y="-228" width="26" height="40" rx="6" fill="#222"/><rect x="26" y="-222" width="18" height="10" rx="2" fill="#4ade80"/>`,
+  shield:`<path d="M-34,-238 l12,-4 l12,4 v10 q0,10 -12,14 q-12,-4 -12,-14z" fill="${K.gold}"/>`
+};
+function frame(x,y,w,h){
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${K.purple}"/><rect x="${x+10}" y="${y+10}" width="${w-20}" height="${h-20}" fill="${K.purpleD}"/>
+  <circle cx="${x+w/2}" cy="${y+h*.42}" r="${w*.15}" fill="${K.purpleL}"/><path d="M${x+w*.22},${y+h-10} Q${x+w/2},${y+h*.5} ${x+w*.78},${y+h-10} Z" fill="${K.purpleL}"/>`;
+}
+function mirror(x,y,w,h){
+  let b = "";
+  for(let i=0;i<5;i++){ const by=y+20+i*(h-40)/4; b+=`<circle cx="${x+2}" cy="${by}" r="10" fill="${K.gold}"/><circle cx="${x+w-2}" cy="${by}" r="10" fill="${K.gold}"/>`; }
+  for(let i=1;i<4;i++){ b+=`<circle cx="${x+i*w/4}" cy="${y+2}" r="10" fill="${K.gold}"/>`; }
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="${K.woodD}"/><rect x="${x+16}" y="${y+16}" width="${w-32}" height="${h-32}" rx="8" fill="url(#mirrorG)"/>${b}`;
+}
+function table(x,y,w){
+  const h = 428-y-16;
+  return `<rect x="${x}" y="${y}" width="${w}" height="16" rx="4" fill="${K.woodL}"/><rect x="${x+12}" y="${y+16}" width="${w-24}" height="${h}" fill="${K.wood}"/>
+  <rect x="${x+30}" y="${y+30}" width="${w-60}" height="${h/2-24}" fill="#e07a2a"/><rect x="${x+30}" y="${y+h/2+18}" width="${w-60}" height="${h/2-30}" fill="#e07a2a"/>`;
+}
+function rose(x,y,s=1){
+  return `<g transform="translate(${x},${y}) scale(${s})"><path d="M0,0 Q4,-20 0,-40" stroke="#1f8a3b" stroke-width="3" fill="none"/><ellipse cx="7" cy="-18" rx="8" ry="3.5" fill="#2fa84f" transform="rotate(-30 7 -18)"/><circle cx="0" cy="-47" r="10" fill="${K.red}"/><path d="M-5,-48 Q0,-55 5,-48 Q0,-42 -3,-47" stroke="${K.redD}" stroke-width="1.8" fill="none"/></g>`;
+}
+function bubble(x,y,w,h,lines,tx,ty){
+  const t = lines.map((l,i)=>`<text x="${x+w/2}" y="${y+28+i*22}" text-anchor="middle" font-size="17" font-weight="700" fill="${K.ink}">${l}</text>`).join("");
+  return `<path d="M${x+w/2-14},${y+h-2} L${tx},${ty} L${x+w/2+14},${y+h-2} Z" fill="#fff"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="#fff"/>${t}`;
+}
+function base(label, inner, stage=false){
+  const bg = stage ? `<rect width="800" height="500" fill="url(#stageBg)"/>` :
+    `<rect width="800" height="500" fill="${K.wall}"/><rect y="420" width="800" height="8" fill="${K.stripe}"/><rect y="428" width="800" height="72" fill="${K.floor}"/>`;
+  return `<svg viewBox="0 0 800 500" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <linearGradient id="mirrorG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b6dff"/><stop offset="1" stop-color="#7a2cf0"/></linearGradient>
+    <linearGradient id="beamG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0" stop-opacity=".95"/><stop offset="1" stop-color="#ffc72c" stop-opacity="0"/></linearGradient>
+    <linearGradient id="stageBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1450"/><stop offset="1" stop-color="#1f5eff"/></linearGradient>
+  </defs>${bg}${inner}</svg>`;
+}
+const SCENES = {
+  home: () => base("Camarim com espelho iluminado e o artista apontando para a porta que leva ao palco",
+    frame(320,56,110,140) + mirror(40,100,190,200) + table(20,300,290) +
+    `<rect x="230" y="250" width="26" height="50" rx="6" fill="#18a94a"/>` + rose(243,252,.9) + rose(236,256,.7) +
+    `<rect x="190" y="268" width="24" height="32" rx="3" fill="${K.gold}"/><path d="M196,268 l-6,-26 M202,268 l2,-30 M208,268 l8,-24" stroke="#333" stroke-width="3"/>` +
+    `<rect x="472" y="122" width="156" height="306" fill="${K.woodD}"/><rect x="484" y="134" width="132" height="294" fill="#0b1240"/>
+     <polygon class="beam" points="550,134 492,428 608,428" fill="url(#beamG)"/>
+     <rect x="484" y="396" width="132" height="32" fill="#6b2a0c"/>
+     <circle cx="500" cy="424" r="9" fill="#060a2a"/><circle cx="530" cy="426" r="9" fill="#060a2a"/><circle cx="562" cy="424" r="9" fill="#060a2a"/><circle cx="594" cy="426" r="9" fill="#060a2a"/>
+     <rect x="500" y="88" width="100" height="28" rx="6" fill="${K.gold}"/><text x="550" y="108" text-anchor="middle" font-size="16" font-weight="800" fill="${K.ink}">PALCO</text>` +
+    singer(710,428,.9,true,"wave")),
+
+  s1: () => base("Camarim: um assistente mostra no tablet um e-mail urgente ao artista",
+    mirror(30,100,180,200) + table(14,300,260) + `<rect x="210" y="250" width="26" height="50" rx="6" fill="#18a94a"/>` + rose(223,252,.9) +
+    person({ x:380, y:428, s:.85, suit:"#2c2f6b", pants:"#1e2050", hair:"#4a2d1a", hairStyle:"short", arm:"hold", shoe:"#222", extra:ITEMS.tablet }) +
+    singer(650,428,.9,true,"wave") +
+    `<path d="M420,118 L410,228" stroke="#fff" stroke-width="3" stroke-dasharray="6 6"/>
+     <rect x="290" y="14" width="300" height="104" rx="12" fill="#fff"/>
+     <rect x="290" y="14" width="300" height="28" rx="12" fill="${K.red}"/><rect x="290" y="30" width="300" height="12" fill="${K.red}"/>
+     <text x="306" y="34" font-size="14" font-weight="800" fill="#fff">⚠ E-MAIL URGENTE</text>
+     <text x="306" y="64" font-size="15" fill="${K.ink}">Seu acesso será bloqueado em 30 min.</text>
+     <rect x="306" y="78" width="120" height="28" rx="8" fill="${K.gold}"/><text x="366" y="97" text-anchor="middle" font-size="14" font-weight="800" fill="${K.ink}">Clique aqui</text>`),
+
+  s2: () => base("Porta da área VIP com um teclado digital para criar a senha",
+    frame(60,70,110,140) +
+    `<rect x="250" y="120" width="180" height="308" fill="${K.woodD}"/><rect x="264" y="134" width="152" height="294" fill="#c4541a"/>
+     <rect x="280" y="150" width="120" height="110" rx="6" fill="#b04a15"/><rect x="280" y="276" width="120" height="136" rx="6" fill="#b04a15"/>
+     <circle cx="398" cy="290" r="8" fill="${K.gold}"/>
+     <path d="M340,180 l9,20 22,2 -17,14 5,22 -19,-12 -19,12 5,-22 -17,-14 22,-2 z" fill="${K.gold}"/>
+     <rect x="270" y="80" width="140" height="32" rx="8" fill="${K.gold}"/><text x="340" y="102" text-anchor="middle" font-size="17" font-weight="800" fill="${K.ink}">ÁREA VIP</text>
+     <rect x="455" y="220" width="72" height="116" rx="10" fill="#14143a"/><rect x="463" y="230" width="56" height="22" rx="3" fill="#7fd0ff"/>
+     <text x="491" y="247" text-anchor="middle" font-size="16" font-weight="800" fill="${K.ink}">• • • •</text>` +
+    [0,1,2].map(r=>[0,1,2].map(c=>`<circle cx="${473+c*18}" cy="${268+r*20}" r="6" fill="#ffffff88"/>`).join("")).join("") +
+    singer(655,428,.9,true,"wave")),
+
+  s3: () => base("Controle de acesso: um segurança confere a credencial do artista e pede uma confirmação adicional",
+    `<rect x="56" y="330" width="8" height="98" fill="${K.gold}"/><circle cx="60" cy="328" r="8" fill="${K.gold}"/><ellipse cx="60" cy="428" rx="18" ry="5" fill="${K.gold}"/>
+     <rect x="206" y="330" width="8" height="98" fill="${K.gold}"/><circle cx="210" cy="328" r="8" fill="${K.gold}"/><ellipse cx="210" cy="428" rx="18" ry="5" fill="${K.gold}"/>
+     <path d="M64,338 Q135,380 206,338" stroke="${K.red}" stroke-width="7" fill="none"/>` + frame(70,70,110,140) +
+    person({ x:420, y:428, s:.92, suit:"#1d2240", shirt:"#fff", hair:"#2b1a10", hairStyle:"short", arm:"hold", shoe:"#111", extra:ITEMS.scanner+ITEMS.shield }) +
+    singer(650,428,.9,true,"hold",ITEMS.credential) +
+    `<rect x="462" y="18" width="128" height="72" rx="14" fill="#fff"/>
+     <rect x="476" y="32" width="34" height="44" rx="4" fill="#e9edff" stroke="${K.wall}" stroke-width="2"/><rect x="476" y="32" width="34" height="11" rx="3" fill="${K.wall}"/>
+     <text x="526" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="${K.ink}">+</text>
+     <rect x="546" y="28" width="28" height="50" rx="5" fill="#222"/><rect x="550" y="34" width="20" height="34" fill="#7fd0ff"/>
+     <text x="560" y="56" text-anchor="middle" font-size="11" font-weight="800" fill="${K.ink}">***</text>`),
+
+  s4: () => base("Corredor técnico movimentado: um produtor com fone e prancheta se aproxima do artista com pressa",
+    `<rect x="30" y="330" width="120" height="98" rx="4" fill="#1b1b2a"/><rect x="50" y="262" width="90" height="68" rx="4" fill="#24243a"/>
+     <path d="M30,330 h14 v14 M150,330 h-14 v14 M50,262 h12 v12 M140,262 h-12 v12" stroke="#c9ced8" stroke-width="4" fill="none"/>
+     <rect x="74" y="370" width="32" height="8" rx="3" fill="#c9ced8"/>
+     <path d="M210,180 V420 M210,420 l-26,8 M210,420 l26,8" stroke="#222" stroke-width="5"/><rect x="190" y="160" width="40" height="30" rx="6" fill="#333" transform="rotate(20 210 175)"/>
+     <path d="M0,452 Q120,436 220,456 T460,450 T800,458" stroke="#222" stroke-width="5" fill="none"/>` +
+    person({ x:270, y:428, s:.7, suit:"#333a55", hair:"#222", hairStyle:"short", arm:"down", shoe:"#222" }) +
+    `<path d="M300,250 h-40 M310,280 h-50 M300,310 h-36" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>` +
+    `<g transform="rotate(-5 420 428)">` + person({ x:420, y:428, s:.9, suit:"#f08a24", pants:"#2b2f4a", hair:"#3b2414", hairStyle:"short", arm:"hold", shoe:"#222", headset:true, extra:ITEMS.clipboard }) + `</g>` +
+    singer(660,428,.9,true,"down") +
+    bubble(260,16,290,78,["Me passa rapidinho","sua senha?"],410,112)),
+
+  s5: () => base("Entrada do palco: o artista com o celular conversa com um integrante da equipe, ao lado das cortinas iluminadas",
+    `<rect x="650" y="0" width="60" height="428" fill="url(#beamG)"/><rect x="650" y="0" width="60" height="428" fill="${K.gold}" opacity=".35"/>
+     <ellipse cx="680" cy="440" rx="120" ry="16" fill="${K.gold}" opacity=".45"/>
+     <path d="M560,0 H655 V428 Q620,420 600,428 Q580,420 560,428 Z" fill="${K.red}"/>
+     <path d="M580,0 V428 M610,0 V428 M636,0 V428" stroke="${K.redD}" stroke-width="7" opacity=".7"/>
+     <path d="M705,0 H800 V428 Q780,420 760,428 Q740,420 705,428 Z" fill="${K.red}"/>
+     <path d="M728,0 V428 M756,0 V428 M782,0 V428" stroke="${K.redD}" stroke-width="7" opacity=".7"/>
+     <rect x="620" y="30" width="120" height="32" rx="8" fill="${K.gold}"/><text x="680" y="52" text-anchor="middle" font-size="17" font-weight="800" fill="${K.ink}">PALCO ★</text>` +
+    person({ x:170, y:428, s:.88, suit:"#20223f", shirt:"#20223f", hair:"#6b3b1d", hairStyle:"short", arm:"hold", shoe:"#111", extra:ITEMS.tablet }) +
+    singer(420,428,.9,true,"hold",ITEMS.phone)),
+
+  final: () => {
+    let confetti = "";
+    const pts = [[80,60,K.gold],[160,120,"#fff"],[260,40,K.red],[540,50,"#fff"],[620,110,K.gold],[720,70,K.red],[330,140,K.gold],[470,120,"#fff"],[700,180,K.gold],[110,200,K.red]];
+    pts.forEach(([x,y,c],i)=> confetti += `<rect x="${x}" y="${y}" width="10" height="16" rx="2" fill="${c}" transform="rotate(${i*37} ${x} ${y})"/>`);
+    let crowd = "";
+    for(let i=0;i<17;i++){ const cx=20+i*48, cy=470+(i%2)*8; crowd += `<circle cx="${cx}" cy="${cy}" r="18" fill="#0a0f3a"/>` + (i%3===0?`<path d="M${cx+10},${cy-10} l12,-34" stroke="#0a0f3a" stroke-width="9" stroke-linecap="round"/>`:""); }
+    return base("Palco principal iluminado com o artista acenando para a plateia, rosas e confetes",
+      `<path d="M0,0 H800 V30 Q760,60 720,30 Q680,60 640,30 Q600,60 560,30 Q520,60 480,30 Q440,60 400,30 Q360,60 320,30 Q280,60 240,30 Q200,60 160,30 Q120,60 80,30 Q40,60 0,30 Z" fill="${K.red}"/>
+       <path d="M0,0 H70 V430 H0 Z M730,0 H800 V430 H730 Z" fill="${K.red}"/>
+       <polygon class="beam" points="200,0 240,0 330,390 110,390" fill="url(#beamG)"/>
+       <polygon class="beam" points="380,0 420,0 520,390 280,390" fill="url(#beamG)"/>
+       <polygon class="beam" points="560,0 600,0 690,390 470,390" fill="url(#beamG)"/>` + confetti +
+      `<rect x="0" y="380" width="800" height="50" fill="${K.wood}"/><rect x="0" y="380" width="800" height="10" fill="${K.woodL}"/>
+       <path d="M330,385 V250" stroke="#222" stroke-width="5"/><path d="M330,385 l-18,6 M330,385 l18,6" stroke="#222" stroke-width="5"/><rect x="322" y="236" width="16" height="26" rx="7" fill="#555"/>` +
+      singer(410,385,.82,false,"wave") +
+      rose(140,392,.7) + rose(230,394,.6) + rose(560,392,.7) + rose(650,394,.6) +
+      `<rect x="0" y="430" width="800" height="70" fill="#16206a"/>` + crowd);
+  }
+};
+const TOKEN = `<svg viewBox="-40 -360 80 100" aria-hidden="true"><path d="M-38,-300 Q-40,-356 0,-356 Q40,-356 38,-300 L40,-262 Q0,-254 -40,-262 Z" fill="${K.hair}"/><ellipse cx="0" cy="-308" rx="22" ry="27" fill="${K.skin}"/><path d="M-24,-314 Q-20,-344 4,-342 Q28,-340 24,-312 Q8,-332 -24,-314 Z" fill="${K.hair}"/><path d="M-30,-270 L30,-270 L36,-260 L-36,-260 Z" fill="${K.red}"/></svg>`;
+
+/* =====================================================================
+   3. ESTADO DO JOGO (local, sem backend)
+   ===================================================================== */
+const TOTAL = CONTENT.stages.length;
+const state = { screen:"home", step:0, orders:[], answers:[], selected:null, confirmed:false, lastOrders:null };
+
+function shuffle(arr){ const a=arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function newOrders(){
+  let o, tries=0;
+  do { o = CONTENT.stages.map(s => shuffle(s.options.map((_,i)=>i))); tries++; }
+  while (state.lastOrders && JSON.stringify(o)===JSON.stringify(state.lastOrders) && tries<20);
+  state.lastOrders = o; return o;
+}
+const isCorrect = (stepIdx, optIdx) => optIdx!==null && CONTENT.stages[stepIdx].options[optIdx].correct;
+const getScore = () => state.answers.reduce((n,a,i)=> n + (isCorrect(i,a)?1:0), 0);
+
+const actions = {
+  start(){ Object.assign(state,{ screen:"stage", step:0, orders:newOrders(), answers:Array(TOTAL).fill(null), selected:null, confirmed:false }); render("heading"); },
+  confirm(){
+    if (state.confirmed || state.selected===null) return;           // impede confirmação dupla / vazia
+    state.confirmed = true; state.answers[state.step] = state.selected; // contabiliza uma única vez
+    render("feedback");
+  },
+  next(){
+    if (!state.confirmed) return;                                    // impede pular etapa
+    if (state.step < TOTAL-1){ state.step++; state.selected=null; state.confirmed=false; }
+    else state.screen = "result";
+    render("heading");
+  },
+  replay(){ actions.start(); },
+  tips(){ document.getElementById("tipsDialog").showModal(); }
+};
+
+/* =====================================================================
+   4. COMPONENTES (funções reutilizáveis que retornam HTML)
+   ===================================================================== */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+function ProgressMap(){
+  const atStage = state.screen==="result";
+  const items = CONTENT.mapLabels.map((label,i)=>{
+    const isStageNode = i===TOTAL;
+    let status, sr;
+    if (atStage){ status = isStageNode ? "current" : "done"; sr = isStageNode ? "você chegou" : "concluída"; }
+    else if (isStageNode){ status = "next"; sr = "destino final"; }
+    else if (i < state.step || (i===state.step && state.confirmed)){ status = i===state.step ? "done current" : "done"; sr = i===state.step ? "etapa atual, respondida" : "concluída"; }
+    else if (i===state.step){ status = "current"; sr = "etapa atual"; }
+    else { status = "next"; sr = "próxima"; }
+    const here = status.includes("current");
+    const symbol = isStageNode ? "★" : (status.includes("done") ? "✓" : i+1);
+    return `<li class="node ${status}" ${here?'aria-current="step"':""}>
+      <span class="tok">${here?TOKEN:""}</span><span class="dot" aria-hidden="true">${symbol}</span>
+      <span class="lbl">${label}</span><span class="sr">: ${sr}</span></li>`;
+  }).join("");
+  const label = atStage ? "Palco principal" : `Etapa ${state.step+1} de ${TOTAL}`;
+  return `<nav class="map" aria-label="Mapa dos bastidores"><p class="map-head"><span>Bastidores do show</span><span class="step">${label}</span></p><ol>${items}</ol></nav>`;
+}
+
+function HomeScreen(){
+  const h = CONTENT.home;
+  return `<section class="screen">
+    <div class="scene">${SCENES.home()}</div>
+    <div class="card">
+      <h1 class="title" tabindex="-1" data-focus>${esc(h.title)}</h1>
+      <p class="tagline">${esc(h.tagline)}</p>
+      <h2>${esc(h.heading)}</h2>
+      ${h.paragraphs.map(p=>`<p>${esc(p)}</p>`).join("")}
+      <div class="actions"><button type="button" class="btn btn-primary" data-action="start">${esc(h.button)}</button></div>
+    </div></section>`;
+}
+
+function Options(stage){
+  const order = state.orders[state.step];
+  return `<ul class="options">${order.map(idx=>{
+    const opt = stage.options[idx];
+    const sel = state.selected===idx;
+    const showCorrect = state.confirmed && opt.correct;
+    const cls = ["opt", sel?"is-selected":"", showCorrect?"is-correct":""].join(" ");
+    const badges = state.confirmed && (showCorrect || sel)
+      ? `<span class="badges">${showCorrect?'<span class="badge badge-correct">✔ Resposta correta</span>':""}${sel?'<span class="badge badge-mine">Sua escolha</span>':""}</span>` : "";
+    return `<li><label class="${cls}" data-idx="${idx}">
+      <input type="radio" name="answer" value="${idx}" ${sel?"checked":""} ${state.confirmed?"disabled":""}>
+      <span class="mark" aria-hidden="true">${showCorrect?"✓":""}</span>
+      <span class="opt-body"><span class="opt-text">${esc(opt.text)}</span>${badges}</span>
+    </label></li>`;
+  }).join("")}</ul>`;
+}
+
+function Feedback(stage){
+  const last = state.step===TOTAL-1;
+  return `<section class="feedback" aria-labelledby="fbTitle">
+    <h3 id="fbTitle" tabindex="-1">${esc(stage.feedbackTitle)}</h3>
+    <p>${esc(stage.feedback)}</p>
+    <div class="actions"><button type="button" class="btn btn-primary" data-action="next">${esc(last?CONTENT.buttons.toStage:CONTENT.buttons.next)}</button></div>
+  </section>`;
+}
+
+function StageScreen(){
+  const st = CONTENT.stages[state.step];
+  const scenario = st.scenario.map(b => b.quote ? `<blockquote>“${esc(b.quote)}”</blockquote>` : `<p>${esc(b.p)}</p>`).join("");
+  return ProgressMap() + `<section class="screen">
+    <div class="scene">${SCENES[st.scene]()}</div>
+    <div class="card ${st.mono?"mono":""} ${state.confirmed?"locked":""}">
+      <ul class="kicker"><li>Etapa ${state.step+1} · ${esc(st.place)}</li><li>Tema: ${esc(st.theme)}</li></ul>
+      <h2 tabindex="-1" data-focus>${esc(st.title)}</h2>
+      ${scenario}
+      <fieldset><legend>${esc(st.question)}</legend>${Options(st)}</fieldset>
+      ${state.confirmed ? Feedback(st) : `<div class="actions">
+        <button type="button" class="btn btn-primary" data-action="confirm" ${state.selected===null?"disabled":""} aria-describedby="confirmHint">${esc(CONTENT.buttons.confirm)}</button>
+        <p class="hint" id="confirmHint" ${state.selected===null?"":"hidden"}>Selecione uma alternativa para confirmar.</p></div>`}
+    </div></section>`;
+}
+
+function ResultScreen(){
+  const n = getScore();
+  const f = CONTENT.final;
+  const r = f.results.find(x => n >= x.min);
+  return ProgressMap() + `<section class="screen">
+    <div class="scene">${SCENES.final()}</div>
+    <div class="card">
+      <h1 class="title" tabindex="-1" data-focus>${esc(f.title)}</h1>
+      <p class="score" data-score="${n}">${esc(f.score(n,TOTAL))}</p>
+      <h2 class="result-title">${esc(r.title)}</h2>
+      ${r.text.map(t=>`<p>${esc(t)}</p>`).join("")}
+      <div class="actions">
+        <button type="button" class="btn btn-primary" data-action="replay">${esc(CONTENT.buttons.replay)}</button>
+        <button type="button" class="btn btn-ghost" data-action="tips">${esc(CONTENT.buttons.tips)}</button>
+      </div>
+    </div></section>`;
+}
+
+function TipsSummary(){
+  return CONTENT.stages.map((s,i)=>`<article class="tip"><p class="meta">Etapa ${i+1} · ${esc(s.theme)}</p><h3>${esc(s.feedbackTitle)}</h3><p>${esc(s.feedback)}</p></article>`).join("");
+}
+
+/* =====================================================================
+   5. RENDER + EVENTOS
+   ===================================================================== */
+const app = document.getElementById("app");
+function render(focus){
+  app.innerHTML = state.screen==="home" ? HomeScreen() : state.screen==="stage" ? StageScreen() : ResultScreen();
+  if (focus==="heading"){ window.scrollTo(0,0); app.querySelector("[data-focus]")?.focus({ preventScroll:true }); }
+  if (focus==="feedback"){ const el=document.getElementById("fbTitle"); el.focus({ preventScroll:true }); el.scrollIntoView({ block:"nearest", behavior: document.documentElement.classList.contains("rm")?"auto":"smooth" }); }
+}
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-action]");
+  if (!b || b.disabled) return;
+  b.disabled = true; // evita duplo clique até o próximo render
+  actions[b.dataset.action]();
+  if (b.isConnected) b.disabled = false;
+});
+app.addEventListener("change", e => {
+  if (e.target.name!=="answer" || state.confirmed) return;
+  state.selected = Number(e.target.value);
+  app.querySelectorAll(".opt").forEach(l => l.classList.toggle("is-selected", Number(l.dataset.idx)===state.selected));
+  app.querySelector('[data-action="confirm"]').disabled = false;
+  document.getElementById("confirmHint").hidden = true;
+});
+
+/* Preferência de animação */
+const toggle = document.getElementById("motionToggle");
+function setMotion(reduced){ document.documentElement.classList.toggle("rm", reduced); toggle.setAttribute("aria-pressed", String(reduced)); }
+setMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+toggle.addEventListener("click", () => setMotion(!document.documentElement.classList.contains("rm")));
+
+/* Dicas */
+document.getElementById("tipsBody").innerHTML = TipsSummary();
+document.getElementById("tipsClose").addEventListener("click", () => document.getElementById("tipsDialog").close());
+
+render();
+</script>
+</body>
+</html>
